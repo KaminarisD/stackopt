@@ -88,3 +88,49 @@ Evaluation uses a disjoint range of generator seeds and compares the trained
 policy with its initial weights, random, and greedy on the same instances.
 The policy is tied to the chosen number and height of stacks. The training
 script uses occupancies that guarantee a legal relocation when a box is blocked.
+
+## Run a benchmark sweep
+
+```sh
+python -m pip install -e '.[dev,benchmark]'
+python scripts/benchmark.py --size 3x3 --size 4x3 --occupancy 0.50 --occupancy 0.75 --csv /tmp/stackopt-benchmark.csv
+```
+
+Random, greedy, neural, A*, and MILP start from the same warehouse for each
+evaluation seed. The CLI rounds requested occupancy to an integer box count and
+reports the resulting occupancy. It trains a separate neural policy for each
+configuration on a disjoint range of seeds. For dense evaluation cases,
+training uses the same dimensions and caps box count at the occupancy that
+guarantees legal moves. The CSV records training settings and training runtime
+separately from per-instance solve runtime.
+
+The summary reports completion, deadlocks, exact-solver limits and
+infeasibility. Mean relocations use completed runs. Mean gaps use the subset
+with a proven optimum from either exact solver. The raw CSV includes every
+solver run so results can also be compared on matched subsets.
+
+### Example results
+
+The default sweep covered 20 warehouses across four configurations. All five
+solvers completed, and greedy matched the proven optimum on all 20 instances.
+A denser sweep used the following limits:
+
+```sh
+python scripts/benchmark.py --size 5x4 --size 6x4 --occupancy 0.85 --instances 3 --training-episodes 100 --max-expansions 1000 --milp-time-limit 0.25
+```
+
+A* proved all six optima within 1,000 expansions per instance. MILP reached
+its 0.25-second budget on all six. Greedy's mean gap was 0.33 relocations at
+17 of 20 slots occupied and 0.67 relocations at 20 of 24 slots occupied.
+These are small seeded samples, and timing depends on the machine.
+
+## Open the dashboard
+
+```sh
+python -m pip install -e '.[dev,dashboard]'
+python -m streamlit run dashboard/app.py
+```
+
+Choose dimensions, occupancy, and evaluation seeds, then select **Run
+benchmark**. The dashboard charts mean relocations, shows the solver summary,
+and lets you inspect each starting warehouse and download the run data.

@@ -12,6 +12,8 @@ requires-python = ">=3.10"
 dev = ["pytest"]
 milp = ["scipy>=1.9"]
 rl = ["numpy>=1.24"]
+benchmark = ["scipy>=1.9"]
+dashboard = ["scipy>=1.9", "streamlit>=1.49"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
