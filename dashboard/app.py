@@ -13,7 +13,7 @@ st.write("Compare relocation strategies on identical warehouse instances.")
 
 with st.sidebar.form("benchmark_settings"):
     st.header("Warehouse")
-    stacks = st.number_input("Stacks", min_value=2, value=4, key="stacks")
+    stacks = st.number_input("Stacks", min_value=2, max_value=100, value=4, key="stacks")
     height = st.number_input("Maximum stack height", 1, 5, 3)
     occupancy = st.slider("Requested occupancy (%)", 0, 100, 67)
     instances = st.number_input("Evaluation instances", 1, 25, 5, key="instances")
