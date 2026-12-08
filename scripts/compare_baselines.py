@@ -1,6 +1,8 @@
 """Compare policies on the same generated warehouse instances."""
 
 import argparse
+from functools import partial
+from math import isfinite
 from time import perf_counter
 
 from stackopt.algorithms import DeadlockError, greedy_policy, random_policy, solve
@@ -16,11 +18,27 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--instances", type=int, default=1)
     parser.add_argument("--max-expansions", type=int, default=10_000)
+    parser.add_argument("--milp", action="store_true", help="Include the optional MILP solver")
+    parser.add_argument("--milp-time-limit", type=float, default=5.0, metavar="SECONDS")
     args = parser.parse_args()
     if args.instances < 1:
         parser.error("--instances must be positive")
     if args.max_expansions < 0:
         parser.error("--max-expansions must be non-negative")
+
+    exact_solvers = [("A*", partial(solve_astar, max_expansions=args.max_expansions), SearchLimitError)]
+    if args.milp:
+        if not isfinite(args.milp_time_limit) or args.milp_time_limit < 0:
+            parser.error("--milp-time-limit must be finite and non-negative")
+        try:
+            from stackopt.algorithms.milp import MilpLimitError, solve_milp
+        except ModuleNotFoundError as error:
+            if error.name not in {"numpy", "scipy"}:
+                raise
+            parser.error("Install the MILP extra with: python -m pip install -e '.[milp]'")
+        exact_solvers.append(
+            ("MILP", partial(solve_milp, time_limit=args.milp_time_limit), MilpLimitError)
+        )
 
     for seed in range(args.seed, args.seed + args.instances):
         try:
@@ -29,10 +47,10 @@ def main() -> None:
             parser.error(str(error))
 
         print(f"Occupancy: {warehouse.occupancy:.1%} (seed {seed})")
-        compare(warehouse, seed, args.max_expansions)
+        compare(warehouse, seed, exact_solvers)
 
 
-def compare(warehouse, seed, max_expansions):
+def compare(warehouse, seed, exact_solvers):
     greedy_cost = None
     for name, policy in (("Random", random_policy(seed)), ("Greedy", greedy_policy)):
         try:
@@ -44,15 +62,23 @@ def compare(warehouse, seed, max_expansions):
             if name == "Greedy":
                 greedy_cost = result.relocations
 
-    start = perf_counter()
-    try:
-        optimal = solve_astar(warehouse, max_expansions=max_expansions)
-    except (DeadlockError, SearchLimitError) as error:
-        print(f"A*: {error} ({perf_counter() - start:.4f} s)")
-        return
-    print(f"A*: {optimal.relocations} relocations ({perf_counter() - start:.4f} s)")
-    if greedy_cost is not None:
-        print(f"Greedy gap: {greedy_cost - optimal.relocations} relocations")
+    proven_cost = None
+    for name, solver, limit_error in exact_solvers:
+        start = perf_counter()
+        try:
+            optimal = solver(warehouse)
+        except DeadlockError:
+            print(f"{name}: proven infeasible ({perf_counter() - start:.4f} s)")
+        except limit_error:
+            print(f"{name}: limit reached, optimum unresolved ({perf_counter() - start:.4f} s)")
+        else:
+            print(
+                f"{name}: {optimal.relocations} relocations, proven optimal "
+                f"({perf_counter() - start:.4f} s)"
+            )
+            proven_cost = optimal.relocations
+    if greedy_cost is not None and proven_cost is not None:
+        print(f"Greedy gap: {greedy_cost - proven_cost}")
 
 
 if __name__ == "__main__":

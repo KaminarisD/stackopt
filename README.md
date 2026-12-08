@@ -45,3 +45,26 @@ extra relocations relative to the optimum. By default the CLI caps A* at 10,000
 expanded states per instance. Use `--max-expansions` to change that budget.
 A run that reaches the budget reports the limit and leaves the optimality gap
 unreported.
+
+## Compare A* with MILP
+
+Install the optional SciPy dependency and run both exact solvers:
+
+```sh
+python -m pip install -e '.[dev,milp]'
+python scripts/compare_baselines.py --milp --stacks 3 --height 3 --boxes 6 --instances 3
+python scripts/compare_baselines.py --milp --stacks 4 --height 4 --boxes 10 --seed 21
+```
+
+The MILP uses a time-indexed network of reachable warehouse states. Each
+binary variable selects a legal relocation or retrieval between consecutive
+layers. Flow constraints select a path from the initial state to a completed
+warehouse. Relocations cost one and retrievals cost zero. The model uses
+[SciPy's HiGHS interface](https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.milp.html).
+
+The network enumerates reachable states and can grow quickly. This
+formulation is intended for small instances. The default MILP budget is five
+seconds across network construction and optimization. Use
+`--milp-time-limit SECONDS` to change it. The comparison reports each solver's
+runtime and whether it proved optimality or infeasibility, or reached its
+limit.
