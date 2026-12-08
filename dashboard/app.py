@@ -50,6 +50,15 @@ if completed:
     )
 else:
     st.info("No solver completed an instance.")
+for row in summary:
+    if row["completed"] == 0:
+        counts = (
+            (row["limits"], "limit reached"),
+            (row["infeasible"], "proven infeasible"),
+            (row["deadlocks"], "deadlock"),
+        )
+        outcomes = ", ".join(f"{count} {label}" for count, label in counts if count)
+        st.caption(f'{row["solver"]} completed 0 of {row["runs"]} runs ({outcomes}).')
 st.caption("Relocation means use completed runs. Gaps use runs with a proven optimum.")
 st.dataframe(summary, hide_index=True)
 

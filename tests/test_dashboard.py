@@ -27,3 +27,18 @@ def test_dashboard_runs_benchmark_and_inspects_seed():
     assert not app.exception
     assert len(app.dataframe[2].value) == 5
     assert len(app.get("download_button")) == 1
+
+
+def test_dashboard_explains_missing_solver_bars():
+    app_path = Path(__file__).resolve().parents[1] / "dashboard" / "app.py"
+    app = AppTest.from_file(str(app_path), default_timeout=20).run()
+    app.number_input(key="instances").set_value(1)
+    app.number_input(key="training_episodes").set_value(1)
+    for widget in app.number_input:
+        if widget.label in {"A* maximum expansions", "MILP seconds per instance"}:
+            widget.set_value(0)
+    app.button[0].click().run()
+    assert not app.exception
+    captions = {caption.value for caption in app.caption}
+    assert "A* completed 0 of 1 runs (1 limit reached)." in captions
+    assert "MILP completed 0 of 1 runs (1 limit reached)." in captions
