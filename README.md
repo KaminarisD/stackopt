@@ -68,3 +68,23 @@ seconds across network construction and optimization. Use
 `--milp-time-limit SECONDS` to change it. The comparison reports each solver's
 runtime and whether it proved optimality or infeasibility, or reached its
 limit.
+
+## Train a reinforcement-learning policy
+
+Install the optional NumPy dependency and run the training and evaluation script:
+
+```sh
+python -m pip install -e '.[dev,rl]'
+python scripts/train_rl.py --episodes 1000 --eval-instances 100 --seed 42
+```
+
+The policy is a one-hidden-layer neural network trained with REINFORCE. Its input
+contains each box's relative priority and position. The simulator handles
+retrievals automatically and masks illegal destinations before the policy
+samples a relocation. Each relocation earns a reward of −1, and training uses
+undiscounted returns with a running baseline.
+
+Evaluation uses a disjoint range of generator seeds and compares the trained
+policy with its initial weights, random, and greedy on the same instances.
+The policy is tied to the chosen number and height of stacks. The training
+script uses occupancies that guarantee a legal relocation when a box is blocked.

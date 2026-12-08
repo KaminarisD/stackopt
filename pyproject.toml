@@ -11,6 +11,7 @@ requires-python = ">=3.10"
 [project.optional-dependencies]
 dev = ["pytest"]
 milp = ["scipy>=1.9"]
+rl = ["numpy>=1.24"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
